@@ -1,9 +1,10 @@
 
 #include <iostream>
+#include <fstream>
+#include <sstream>
 #include <string>
 using namespace std;
 
-// Structure for attendance
 struct AttendanceRecord {
     int employeeID;
     string employeeName;
@@ -11,7 +12,6 @@ struct AttendanceRecord {
     char status;
 };
 
-// Employee class
 class Employee {
 public:
     int id;
@@ -23,7 +23,6 @@ public:
     }
 };
 
-// Training class
 class Training {
 public:
     string sessionName;
@@ -33,10 +32,9 @@ public:
     }
 };
 
-// Main Attendance class
 class Attendance {
 private:
-    AttendanceRecord records[100];
+    AttendanceRecord records[1000];
     int count;
 
 public:
@@ -45,10 +43,10 @@ public:
         count = 0;
     }
 
-    // Add attendance record
+    // Add attendance and save to file
     void addAttendance() {
 
-        if (count >= 100) {
+        if (count >= 1000) {
             cout << "Record limit reached!\n";
             return;
         }
@@ -79,11 +77,23 @@ public:
             return;
         }
 
-        // Creating objects
         Employee emp(id, name);
         Training train(session);
 
-        // Storing data in array
+        ofstream fout("training.txt", ios::app);
+
+        if (!fout) {
+            cout << "File opening error!\n";
+            return;
+        }
+
+        fout << emp.id << "|"
+             << emp.name << "|"
+             << train.sessionName << "|"
+             << status << endl;
+
+        fout.close();
+
         records[count].employeeID = emp.id;
         records[count].employeeName = emp.name;
         records[count].sessionName = train.sessionName;
@@ -91,36 +101,145 @@ public:
 
         count++;
 
-        cout << "\nAttendance added successfully!\n";
+        cout << "\nAttendance saved successfully!\n";
     }
 
-    // Display all records
-    void displayAll() {
+    // Read records from file
+    void loadFile() {
 
-        cout << "\n===== ATTENDANCE RECORDS =====\n";
+        ifstream fin("training.txt");
 
-        if (count == 0) {
-            cout << "No records available!\n";
+        if (!fin) {
+            cout << "No previous records found.\n";
             return;
         }
+
+        string line;
+
+        while (getline(fin, line)) {
+
+            if (count >= 1000)
+                break;
+
+            stringstream ss(line);
+
+            string id, name, session, status;
+
+            if (getline(ss, id, '|') &&
+                getline(ss, name, '|') &&
+                getline(ss, session, '|') &&
+                getline(ss, status)) {
+
+                records[count].employeeID = stoi(id);
+                records[count].employeeName = name;
+                records[count].sessionName = session;
+                records[count].status = status[0];
+
+                count++;
+            }
+        }
+
+        fin.close();
+
+        cout << "\nFile loaded successfully!\n";
+    }
+
+    // Employee-wise summary
+    void summary(int employeeID) {
+
+        int attended = 0;
+        int missed = 0;
+        int total = 0;
+        string name;
+
+        for (int i = 0; i < count; i++) {
+
+            if (records[i].employeeID == employeeID) {
+
+                name = records[i].employeeName;
+                total++;
+
+                if (records[i].status == 'P')
+                    attended++;
+                else
+                    missed++;
+            }
+        }
+
+        if (total == 0) {
+            cout << "Employee not found!\n";
+            return;
+        }
+
+        double percentage = attended * 100.0 / total;
+
+        cout << "\n===== EMPLOYEE SUMMARY =====\n";
+        cout << "Employee ID: " << employeeID << endl;
+        cout << "Employee Name: " << name << endl;
+        cout << "Total Sessions: " << total << endl;
+        cout << "Attended: " << attended << endl;
+        cout << "Missed: " << missed << endl;
+        cout << "Attendance: " << percentage << "%\n";
+    }
+
+    // Session-wise summary (Overloaded function)
+    void summary(string sessionName) {
+
+        int attended = 0;
+        int missed = 0;
+        int total = 0;
+
+        for (int i = 0; i < count; i++) {
+
+            if (records[i].sessionName == sessionName) {
+
+                total++;
+
+                if (records[i].status == 'P')
+                    attended++;
+                else
+                    missed++;
+            }
+        }
+
+        if (total == 0) {
+            cout << "Session not found!\n";
+            return;
+        }
+
+        double percentage = attended * 100.0 / total;
+
+        cout << "\n===== SESSION SUMMARY =====\n";
+        cout << "Session: " << sessionName << endl;
+        cout << "Total Records: " << total << endl;
+        cout << "Attended: " << attended << endl;
+        cout << "Missed: " << missed << endl;
+        cout << "Attendance: " << percentage << "%\n";
+    }
+
+    void displayAll() {
+
+        cout << "\n===== ALL RECORDS =====\n";
 
         for (int i = 0; i < count; i++) {
 
             cout << "\nEmployee ID: "
                  << records[i].employeeID;
 
-            cout << "\nEmployee Name: "
+            cout << "\nName: "
                  << records[i].employeeName;
 
-            cout << "\nTraining Session: "
+            cout << "\nSession: "
                  << records[i].sessionName;
 
             cout << "\nStatus: "
-                 << (records[i].status == 'P'
-                     ? "Present" : "Absent");
+                 << records[i].status;
 
-            cout << "\n----------------------\n";
+            cout << "\n--------------------\n";
         }
+
+        if (count == 0)
+            cout << "No records available!\n";
     }
 };
 
@@ -128,16 +247,21 @@ int main() {
 
     Attendance att;
 
+    // Load previous attendance
+    att.loadFile();
+
     int choice;
 
     do {
 
         cout << "\n===== EMPLOYEE TRAINING ATTENDANCE TRACKER =====\n";
         cout << "1. Add Attendance\n";
-        cout << "2. Display All Records\n";
+        cout << "2. Employee Summary\n";
+        cout << "3. Session Summary\n";
+        cout << "4. Display All Records\n";
         cout << "0. Exit\n";
 
-        cout << "\nEnter your choice: ";
+        cout << "\nEnter choice: ";
         cin >> choice;
 
         switch (choice) {
@@ -146,16 +270,35 @@ int main() {
                 att.addAttendance();
                 break;
 
-            case 2:
+            case 2: {
+                int id;
+                cout << "Enter Employee ID: ";
+                cin >> id;
+                att.summary(id);
+                break;
+            }
+
+            case 3: {
+                string session;
+                cin.ignore();
+
+                cout << "Enter Session Name: ";
+                getline(cin, session);
+
+                att.summary(session);
+                break;
+            }
+
+            case 4:
                 att.displayAll();
                 break;
 
             case 0:
-                cout << "Exiting Program...\n";
+                cout << "Exiting...\n";
                 break;
 
             default:
-                cout << "Invalid Choice!\n";
+                cout << "Invalid choice!\n";
         }
 
     } while (choice != 0);
