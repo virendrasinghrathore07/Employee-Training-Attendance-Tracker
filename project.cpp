@@ -217,6 +217,72 @@ public:
         cout << "Attendance: " << percentage << "%\n";
     }
 
+// Attendance shortage list
+void shortageList() {
+
+    cout << "\n===== ATTENDANCE SHORTAGE LIST =====\n";
+
+    bool found = false;
+
+    for (int i = 0; i < count; i++) {
+
+        // Check if employee is already processed
+        bool alreadyChecked = false;
+
+        for (int j = 0; j < i; j++) {
+
+            if (records[i].employeeID ==
+                records[j].employeeID) {
+
+                alreadyChecked = true;
+                break;
+            }
+        }
+
+        if (alreadyChecked)
+            continue;
+
+        int attended = 0;
+        int total = 0;
+
+        // Calculate employee attendance
+        for (int j = 0; j < count; j++) {
+
+            if (records[i].employeeID ==
+                records[j].employeeID) {
+
+                total++;
+
+                if (records[j].status == 'P')
+                    attended++;
+            }
+        }
+
+        double percentage = attended * 100.0 / total;
+
+        // Check shortage
+        if (percentage < 75) {
+
+            found = true;
+
+            cout << "\nEmployee ID: "
+                 << records[i].employeeID;
+
+            cout << "\nEmployee Name: "
+                 << records[i].employeeName;
+
+            cout << "\nAttendance: "
+                 << percentage << "%";
+
+            cout << "\n----------------------\n";
+        }
+    }
+
+    if (!found) {
+        cout << "No employee below 75% attendance.\n";
+    }
+}
+
     void displayAll() {
 
         cout << "\n===== ALL RECORDS =====\n";
@@ -247,7 +313,6 @@ int main() {
 
     Attendance att;
 
-    // Load previous attendance
     att.loadFile();
 
     int choice;
@@ -255,10 +320,12 @@ int main() {
     do {
 
         cout << "\n===== EMPLOYEE TRAINING ATTENDANCE TRACKER =====\n";
+
         cout << "1. Add Attendance\n";
         cout << "2. Employee Summary\n";
         cout << "3. Session Summary\n";
-        cout << "4. Display All Records\n";
+        cout << "4. Attendance Shortage List\n";
+        cout << "5. Display All Records\n";
         cout << "0. Exit\n";
 
         cout << "\nEnter choice: ";
@@ -272,14 +339,17 @@ int main() {
 
             case 2: {
                 int id;
+
                 cout << "Enter Employee ID: ";
                 cin >> id;
+
                 att.summary(id);
                 break;
             }
 
             case 3: {
                 string session;
+
                 cin.ignore();
 
                 cout << "Enter Session Name: ";
@@ -290,11 +360,15 @@ int main() {
             }
 
             case 4:
+                att.shortageList();
+                break;
+
+            case 5:
                 att.displayAll();
                 break;
 
             case 0:
-                cout << "Exiting...\n";
+                cout << "Thank you for using the system!\n";
                 break;
 
             default:
